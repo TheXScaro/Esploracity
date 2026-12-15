@@ -130,3 +130,39 @@ details li { margin: 4px 0; }
   #progress { width: 160px; }
   #next { top: auto; bottom: 140px; max-width: 90vw; }
 }
+
+/* Strada percorsa dipinta nell'immagine */
+#ground { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
+#btn-ground.off { opacity: 0.45; }
+
+/* Pulsanti touch: solo su telefono / tablet */
+#touch { display: none; position: fixed; right: 12px; bottom: 16px; gap: 8px; align-items: center; z-index: 40; }
+#touch .col { display: flex; flex-direction: column; gap: 8px; }
+#touch button { width: 58px; height: 58px; border-radius: 50%; background: var(--bg); font-size: 24px; touch-action: none; user-select: none; -webkit-user-select: none; }
+@media (pointer: coarse) { #touch { display: flex; } }
+
+/* Telefono */
+@media (max-width: 700px) {
+  #top { top: 6px; left: 6px; right: 6px; gap: 4px; flex-wrap: wrap; }
+  #top button { width: 36px; height: 36px; font-size: 16px; }
+  .where { max-width: calc(100vw - 230px); padding: 4px 8px; }
+  .where #town-name { font-size: 13px; }
+  #outside, #again, #pad { order: 10; font-size: 12px; padding: 3px 8px; }
+  #progress { top: auto; bottom: 168px; left: 6px; right: auto; width: 150px; padding: 4px 8px; }
+  #pct { font-size: 16px; }
+  #ways, #saved { display: none; }
+  #next { top: 52px; bottom: auto; left: 6px; right: 6px; transform: none; max-width: none; padding: 4px 10px; border-radius: 12px; }
+  #next small { display: none; }
+  #compass { width: 76px; height: 76px; bottom: auto; left: auto; right: 6px; top: 96px; margin: 0; }
+  #compass .dir { width: 20px; height: 20px; margin: -10px; }
+  #minimap-wrap { left: 6px; bottom: 6px; width: 150px; height: 150px; }
+  #minimap-wrap.big { width: calc(100vw - 12px); height: calc(100vh - 110px); }
+  #minimap-wrap:not(.big) .legend, #minimap-wrap:not(.big) .leaflet-control-zoom, #minimap-wrap:not(.big) .leaflet-control-attribution { display: none; }
+  .map-tools { top: 4px; right: 4px; }
+  .map-tools button { width: 28px; height: 28px; }
+  #panel { left: 6px; right: 6px; width: auto; top: 52px; bottom: 6px; }
+  #toast { bottom: 180px; max-width: 90vw; text-align: center; }
+  #setup, #help { padding: 12px 8px; }
+  .card { padding: 16px; }
+  #help table { font-size: 12px; }
+}

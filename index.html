@@ -25,6 +25,7 @@
       <div class="spacer"></div>
       <button id="btn-bookmark" title="Segnaposto: forse è qui (B)">★</button>
       <button id="btn-list" title="Segnaposto e ricerca (L)">☷</button>
+      <button id="btn-ground" title="Colora la strada già percorsa nell'immagine (G)">🟩</button>
       <button id="btn-map" title="Mappa grande (M)">🗺</button>
       <button id="btn-help" title="Comandi (H)">?</button>
     </header>
@@ -78,6 +79,15 @@
       </div>
       <p class="muted">Tutto si salva da solo in questo browser. Esporta serve per spostare i progressi su un altro PC.</p>
     </aside>
+
+    <div id="touch">
+      <button id="t-left" aria-label="Gira a sinistra">↺</button>
+      <div class="col">
+        <button id="t-fwd" aria-label="Avanti">▲</button>
+        <button id="t-back" aria-label="Indietro">▼</button>
+      </div>
+      <button id="t-right" aria-label="Gira a destra">↻</button>
+    </div>
 
     <div id="toast"></div>
   </div>
@@ -136,12 +146,14 @@
         <tr><td>Dietro-front</td><td>trascina</td><td>Click stick sinistro (L3)</td></tr>
         <tr><td>Segnaposto "forse è qui"</td><td><kbd>B</kbd> o <kbd>Spazio</kbd></td><td><b>X</b> / <b>□</b></td></tr>
         <tr><td>Via da esplorare più vicina</td><td><kbd>N</kbd></td><td><b>Y</b> / <b>△</b></td></tr>
+        <tr><td>Colora la strada percorsa nell'immagine</td><td><kbd>G</kbd></td><td>pulsante 🟩</td></tr>
         <tr><td>Mappa grande</td><td><kbd>M</kbd></td><td>Menu / Options</td></tr>
         <tr><td>Elenco segnaposto e ricerca</td><td><kbd>L</kbd></td><td>Click stick destro (R3)</td></tr>
         <tr><td>Questo aiuto</td><td><kbd>H</kbd></td><td>View / Share</td></tr>
       </table>
       <p>Puoi anche cliccare sulla strada o sulle frecce in Street View, e cliccare un punto della minimappa per saltarci.</p>
-      <p><span class="l-done-txt">Verde</span> = vie già percorse, <span class="l-todo-txt">grigio</span> = da fare, <span class="l-trail-txt">arancione</span> = il tuo percorso. Nella bussola in basso le frecce verdi portano dove sei già stato.</p>
+      <p><span class="l-done-txt">Verde</span> = vie già percorse, <span class="l-todo-txt">grigio</span> = da fare, <span class="l-trail-txt">arancione</span> = il tuo percorso. Nella bussola in basso le frecce verdi portano dove sei già stato, e nell'immagine la strada già percorsa è dipinta di verde (tasto G per spegnerla).</p>
+      <p>Da telefono: trascina col dito per guardarti intorno, usa i pulsanti ▲ ▼ ↺ ↻ in basso a destra, tocca la strada per avanzare.</p>
     </div>
   </div>
 

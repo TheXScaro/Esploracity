@@ -1,10 +1,10 @@
-import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=6';
-import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=6';
-import { Tracker } from './tracker.js?v=6';
-import { storage } from './storage.js?v=6';
-import { Controls } from './controls.js?v=6';
-import { MiniMap } from './minimap.js?v=6';
-import { GroundOverlay } from './overlay.js?v=6';
+import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=7';
+import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=7';
+import { Tracker } from './tracker.js?v=7';
+import { storage } from './storage.js?v=7';
+import { Controls } from './controls.js?v=7';
+import { MiniMap } from './minimap.js?v=7';
+import { GroundOverlay } from './overlay.js?v=7';
 
 /* global google */
 
@@ -282,7 +282,18 @@ function onMove() {
   updateStats();
   updateNext();
   state.overlay?.request();
+  updateQuickLinks();
   scheduleSave();
+}
+
+/** Aggiorna i link rapidi a Google Maps e Google Earth sulla posizione attuale. */
+function updateQuickLinks() {
+  const pos = curPos();
+  if (!pos || !state.panorama) return;
+  const lat = pos.lat.toFixed(6), lng = pos.lng.toFixed(6);
+  const h = Math.round(state.panorama.getPov().heading);
+  $('#lnk-maps').href = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  $('#lnk-earth').href = `https://earth.google.com/web/@${lat},${lng},250a,400d,35y,${h}h,60t,0r`;
 }
 
 function onPov() {
@@ -292,6 +303,7 @@ function onPov() {
   updateCompass();
   drawNextArrow();
   state.overlay?.request();
+  updateQuickLinks();
 }
 
 // ---------------------------------------------------------------- Percorso fatto

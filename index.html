@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Esploratore Street View del paese</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
@@ -24,6 +24,8 @@
       <span id="again" class="badge again hidden">↺ Già passato qui</span>
       <span id="pad" class="badge hidden">🎮</span>
       <div class="spacer"></div>
+      <a id="lnk-maps" class="hud-link" href="#" target="_blank" rel="noopener" title="Apri questo punto in Google Maps">📍</a>
+      <a id="lnk-earth" class="hud-link" href="#" target="_blank" rel="noopener" title="Apri questo punto in Google Earth">🌍</a>
       <button id="btn-junction" title="Torna all'ultimo incrocio (I o Backspace)">⤺</button>
       <button id="btn-bookmark" title="Segnaposto: forse è qui (B)">★</button>
       <button id="btn-list" title="Segnaposto e ricerca (L)">☷</button>
@@ -166,6 +168,6 @@
 
   <div id="loading" class="hidden"><div class="spinner"></div><span></span></div>
 
-  <script type="module" src="js/main.js?v=6"></script>
+  <script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>

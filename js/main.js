@@ -1,10 +1,10 @@
-import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=11';
-import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=11';
-import { Tracker } from './tracker.js?v=11';
-import { storage } from './storage.js?v=11';
-import { Controls } from './controls.js?v=11';
-import { MiniMap } from './minimap.js?v=11';
-import { GroundOverlay } from './overlay.js?v=11';
+import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=12';
+import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=12';
+import { Tracker } from './tracker.js?v=12';
+import { storage } from './storage.js?v=12';
+import { Controls } from './controls.js?v=12';
+import { MiniMap } from './minimap.js?v=12';
+import { GroundOverlay } from './overlay.js?v=12';
 
 /* global google */
 
@@ -172,11 +172,48 @@ function move(dir) {
     }
     return;
   }
+  state.lastMoveDir = dir;
+  state.lastMoveAt = Date.now();
   state.moving = true;
   clearTimeout(state.moveTimer);
   state.moveTimer = setTimeout(() => (state.moving = false), 1500);
   p.setPano(best.pano);
   if (dir > 0) p.setPov({ heading: best.heading, pitch: pov.pitch, zoom: pov.zoom });
+}
+
+// ---------------------------------------------------------------- Salta il già visto
+
+/** Se l'opzione è attiva e stai avanzando su strada già vista, continua da solo. */
+function autoSkipStep() {
+  const p = state.panorama;
+  const pos = curPos();
+  if (!p || !pos) return;
+  const active = state.autoSkip && state.wasAgain && state.lastMoveDir === 1 && Date.now() - state.lastMoveAt < 3000;
+  if (!active || (state.skipSteps || 0) > 400) {
+    if (state.skipSteps > 0 && !state.wasAgain) toast(`⏩ Saltati ${state.skipSteps} passi già visti: qui è tutto nuovo`);
+    state.skipSteps = 0;
+    return;
+  }
+  const links = p.getLinks() || [];
+  const back = (p.getPov().heading + 180) % 360;
+  const exits = links.filter((l) => Math.abs(angleDiff(back, l.heading)) > 45);
+  // fermati a un incrocio che ha strade nuove, o in fondo a un vicolo cieco
+  const newExit = exits.some((l) => !linkSeen(pos, l, 16));
+  if (exits.length === 0 || (exits.length >= 2 && newExit)) {
+    toast(exits.length ? `⏩ Saltati ${state.skipSteps} passi: incrocio con strade nuove` : '⏩ Fine della strada');
+    state.skipSteps = 0;
+    return;
+  }
+  state.skipSteps = (state.skipSteps || 0) + 1;
+  state.moving = false;
+  move(1);
+}
+
+function setAutoSkip(on) {
+  state.autoSkip = on;
+  localStorage.setItem('esploratore:autoskip', on ? '1' : '0');
+  $('#btn-skip').classList.toggle('off', !on);
+  $('#btn-skip').classList.toggle('on', on);
 }
 
 const actions = {
@@ -253,7 +290,7 @@ function onMove() {
   const pov = state.panorama.getPov();
 
   // Già passato di qui? (guardo il percorso fatto, esclusi gli ultimi passi)
-  const again = trailHit(pos, 9, 4);
+  const again = trailHit(pos, 7, 1);
   const badge = $('#again');
   $('#seen-frame').classList.toggle('hidden', !again);
   if (again) {
@@ -263,6 +300,8 @@ function onMove() {
     badge.classList.add('hidden');
   }
   state.wasAgain = again;
+  clearTimeout(state.skipTimer);
+  state.skipTimer = setTimeout(autoSkipStep, 260);
 
   const jump = state.lastPos && dist(state.lastPos, pos) > 80;
   const fresh = t.markPath(jump ? null : state.lastPos, pos);
@@ -1101,6 +1140,11 @@ function initHud() {
   $('#btn-bookmark').onclick = addBookmark;
   $('#btn-next').onclick = goNearest;
   $('#btn-junction').onclick = goLastJunction;
+  setAutoSkip(localStorage.getItem('esploratore:autoskip') === '1');
+  $('#btn-skip').onclick = () => {
+    setAutoSkip(!state.autoSkip);
+    toast(state.autoSkip ? '⏩ Salta il già visto: attivo (avanza e corre fino al primo tratto nuovo)' : '⏩ Salta il già visto: spento');
+  };
   $('#btn-save').onclick = openSaveDialog;
   $('#save-ok').onclick = saveCurrentPlace;
   $('#save-cancel').onclick = closeSaveDialog;
@@ -1181,6 +1225,7 @@ function initHud() {
 window.addEventListener('error', (e) => toast(`Errore: ${e.message}`));
 window.addEventListener('unhandledrejection', (e) => toast(`Errore: ${e.reason?.message || e.reason}`));
 
+window.__esploratore = state; // per diagnosi dalla console
 const controls = new Controls(actions);
 controls.onGamepadChange = (id, on) => {
   const el = $('#pad');

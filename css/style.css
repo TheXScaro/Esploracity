@@ -208,3 +208,6 @@ details li { margin: 4px 0; }
 #minimap-wrap.drawing .leaflet-container { cursor: crosshair; }
 .bm.zone { border-color: rgba(255, 77, 77, 0.45); }
 #btn-zone-panel { width: 100%; margin-bottom: 6px; }
+
+#btn-skip.off { opacity: 0.45; }
+#btn-skip.on { background: rgba(46, 196, 182, 0.85) !important; }

@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Esploratore Street View del paese</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
   <!-- Vista principale -->
   <div id="app" class="hidden">
     <div id="pano"></div>
+    <div id="outside-tint" class="hidden"><span>Fuori dal confine del paese</span></div>
 
     <header id="top">
       <button id="btn-menu" title="Cambia paese / chiave">☰</button>
@@ -165,6 +166,6 @@
 
   <div id="loading" class="hidden"><div class="spinner"></div><span></span></div>
 
-  <script type="module" src="js/main.js?v=5"></script>
+  <script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>

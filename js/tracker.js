@@ -2,7 +2,7 @@
 // Ogni via viene campionata ogni STEP metri; un campione diventa "visto"
 // quando passi entro VISIT_RADIUS metri.
 
-import { dist, sampleLine, pointInGeo, lerp } from './geo.js?v=5';
+import { dist, sampleLine, pointInGeo, lerp } from './geo.js?v=6';
 
 const STEP = 15;
 const VISIT_RADIUS = 20;

@@ -3,7 +3,7 @@
 // sul piano della strada, come se fosse una striscia dipinta a terra.
 
 const CAM_HEIGHT = 2.5; // altezza della fotocamera Google, in metri
-const HALF_WIDTH = 1.6; // mezza larghezza della striscia, in metri
+const HALF_WIDTH = 1.3; // mezza larghezza della striscia, in metri
 const MAX_DIST = 120;
 const PIECE = 2; // lunghezza dei pezzetti in cui si divide ogni tratto
 const M_LAT = 111320;
@@ -81,41 +81,70 @@ export class GroundOverlay {
       return [this.w / 2 + (f * x) / fw2, this.h / 2 - (f * up2) / fw2];
     };
 
-    ctx.fillStyle = 'rgba(46, 196, 182, 0.33)';
-    ctx.beginPath();
+    // Raccolgo i pezzetti di strada percorsa con la loro distanza
+    const pieces = [];
     for (let i = 1; i < trail.length; i++) {
       const b = trail[i];
       if (b.j) continue; // salto (teletrasporto): niente striscia
-      const a = trail[i - 1];
-      const A = toLocal(a);
+      const A = toLocal(trail[i - 1]);
       const B = toLocal(b);
-      const dA = Math.hypot(A.e, A.n);
-      const dB = Math.hypot(B.e, B.n);
-      if (dA > MAX_DIST && dB > MAX_DIST) continue;
+      if (Math.hypot(A.e, A.n) > MAX_DIST && Math.hypot(B.e, B.n) > MAX_DIST) continue;
       const len = Math.hypot(B.e - A.e, B.n - A.n);
       if (len < 0.5 || len > 60) continue;
-      // perpendicolare
-      const pe = (-(B.n - A.n) / len) * HALF_WIDTH;
-      const pn = ((B.e - A.e) / len) * HALF_WIDTH;
+      const ue = (B.e - A.e) / len, un = (B.n - A.n) / len;
       const steps = Math.max(1, Math.ceil(len / PIECE));
       for (let k = 0; k < steps; k++) {
-        const t0 = k / steps;
-        const t1 = (k + 1) / steps;
+        const t0 = k / steps, t1 = (k + 1) / steps;
         const e0 = A.e + (B.e - A.e) * t0, n0 = A.n + (B.n - A.n) * t0;
         const e1 = A.e + (B.e - A.e) * t1, n1 = A.n + (B.n - A.n) * t1;
-        const p1 = project(e0 + pe, n0 + pn);
-        const p2 = project(e1 + pe, n1 + pn);
-        const p3 = project(e1 - pe, n1 - pn);
-        const p4 = project(e0 - pe, n0 - pn);
-        if (!p1 || !p2 || !p3 || !p4) continue;
-        ctx.moveTo(p1[0], p1[1]);
-        ctx.lineTo(p2[0], p2[1]);
-        ctx.lineTo(p3[0], p3[1]);
-        ctx.lineTo(p4[0], p4[1]);
-        ctx.closePath();
+        pieces.push({ e0, n0, e1, n1, pe: -un, pn: ue, d: Math.hypot((e0 + e1) / 2, (n0 + n1) / 2) });
       }
     }
-    // "nonzero" evita che i pezzi sovrapposti diventino più scuri a scacchi
-    ctx.fill('nonzero');
+    // dal più lontano al più vicino
+    pieces.sort((a, b) => b.d - a.d);
+
+    const quad = (pc, half) => {
+      const pe = pc.pe * half, pn = pc.pn * half;
+      const q = [
+        project(pc.e0 + pe, pc.n0 + pn),
+        project(pc.e1 + pe, pc.n1 + pn),
+        project(pc.e1 - pe, pc.n1 - pn),
+        project(pc.e0 - pe, pc.n0 - pn),
+      ];
+      return q.every(Boolean) ? q : null;
+    };
+    const path = (q) => {
+      ctx.moveTo(q[0][0], q[0][1]);
+      ctx.lineTo(q[1][0], q[1][1]);
+      ctx.lineTo(q[2][0], q[2][1]);
+      ctx.lineTo(q[3][0], q[3][1]);
+      ctx.closePath();
+    };
+    // tre strati: alone morbido, fascia, linea centrale luminosa.
+    // Ogni strato è disegnato in fasce di distanza per sfumare in lontananza.
+    const layers = [
+      { half: HALF_WIDTH * 1.35, color: '46, 196, 182', alpha: 0.13 },
+      { half: HALF_WIDTH * 0.85, color: '46, 196, 182', alpha: 0.3 },
+      { half: 0.1, color: '200, 255, 246', alpha: 0.65 },
+    ];
+    const BANDS = 6;
+    for (const L of layers) {
+      for (let band = BANDS - 1; band >= 0; band--) {
+        const dMin = (MAX_DIST * band) / BANDS, dMax = (MAX_DIST * (band + 1)) / BANDS;
+        const fade = 1 - (band / BANDS) * 0.85;
+        ctx.beginPath();
+        let any = false;
+        for (const pc of pieces) {
+          if (pc.d < dMin || pc.d >= dMax) continue;
+          const q = quad(pc, L.half);
+          if (!q) continue;
+          path(q);
+          any = true;
+        }
+        if (!any) continue;
+        ctx.fillStyle = `rgba(${L.color}, ${(L.alpha * fade).toFixed(3)})`;
+        ctx.fill('nonzero');
+      }
+    }
   }
 }

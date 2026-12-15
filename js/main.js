@@ -1,10 +1,10 @@
-import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=5';
-import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=5';
-import { Tracker } from './tracker.js?v=5';
-import { storage } from './storage.js?v=5';
-import { Controls } from './controls.js?v=5';
-import { MiniMap } from './minimap.js?v=5';
-import { GroundOverlay } from './overlay.js?v=5';
+import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=6';
+import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=6';
+import { Tracker } from './tracker.js?v=6';
+import { storage } from './storage.js?v=6';
+import { Controls } from './controls.js?v=6';
+import { MiniMap } from './minimap.js?v=6';
+import { GroundOverlay } from './overlay.js?v=6';
 
 /* global google */
 
@@ -273,7 +273,11 @@ function onMove() {
 
   const loc = state.panorama.getLocation();
   $('#street').textContent = loc?.description || loc?.shortDescription || '';
-  $('#outside').classList.toggle('hidden', pointInGeo(pos, state.town.boundary));
+  const inside = pointInGeo(pos, state.town.boundary);
+  $('#outside').classList.toggle('hidden', inside);
+  $('#outside-tint').classList.toggle('hidden', inside);
+  if (!inside && state.wasInside !== false) toast(`Sei uscito dal confine di ${state.town.name}`);
+  state.wasInside = inside;
 
   updateStats();
   updateNext();

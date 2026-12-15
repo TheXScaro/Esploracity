@@ -175,3 +175,7 @@ details li { margin: 4px 0; }
 #minimap-wrap.big .big-hint { display: block; }
 #minimap-wrap.big .map-tools button { width: 44px; height: 44px; font-size: 20px; }
 #minimap-wrap.big .map-tools { top: 56px; }
+
+/* Fuori dal confine: schermo giallo (non blocca i comandi) */
+#outside-tint { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: rgba(255, 210, 0, 0.32); box-shadow: inset 0 0 120px 40px rgba(255, 190, 0, 0.75); display: flex; align-items: flex-end; justify-content: center; }
+#outside-tint span { margin-bottom: 150px; background: rgba(255, 190, 11, 0.95); color: #222; font-weight: 700; padding: 8px 18px; border-radius: 24px; font-size: 16px; }

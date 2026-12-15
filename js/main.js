@@ -126,8 +126,11 @@ async function goTo(pos, { heading, radii, quiet } = {}) {
     return null;
   }
   state.panorama.setPano(found.pano);
-  const h = heading ?? (dist(found.pos, pos) > 5 ? bearing(found.pos, pos) : state.panorama.getPov().heading);
+  const near = dist(found.pos, pos) <= 5;
+  const h = heading ?? (near ? state.panorama.getPov().heading : bearing(found.pos, pos));
   state.panorama.setPov({ heading: h, pitch: 0 });
+  // se non c'è una direzione precisa, guarda lungo la strada così W funziona subito
+  state.alignOnLinks = heading == null;
   return found;
 }
 
@@ -154,8 +157,13 @@ function move(dir) {
       best = l;
     }
   }
-  if (!best || bestD > 80) {
-    if (dir > 0) toast('Nessuna strada in questa direzione: girati');
+  if (!best) return;
+  if (bestD > 80) {
+    // nessuna strada davanti: mi giro verso quella più vicina, al prossimo tasto avanzo
+    if (dir > 0) {
+      p.setPov({ ...pov, heading: best.heading });
+      toast('Girato verso la strada: premi ancora per avanzare');
+    }
     return;
   }
   state.moving = true;
@@ -389,6 +397,14 @@ function updateCompass() {
   const pos = curPos();
   const pov = p.getPov();
   const links = p.getLinks() || [];
+  if (state.alignOnLinks && links.length) {
+    state.alignOnLinks = false;
+    // la strada più vicina alla direzione in cui stavamo guardando
+    let best = links[0];
+    for (const l of links) if (Math.abs(angleDiff(pov.heading, l.heading)) < Math.abs(angleDiff(pov.heading, best.heading))) best = l;
+    p.setPov({ ...pov, heading: best.heading });
+    return; // pov_changed ridisegna la bussola
+  }
   el.innerHTML =
     `<div class="north" style="transform: rotate(${-pov.heading}deg)"><span>N</span></div>` +
     links

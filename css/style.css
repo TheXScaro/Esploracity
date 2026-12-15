@@ -24,7 +24,10 @@ kbd { background: #222b38; border: 1px solid #3c4858; border-radius: 4px; paddin
 .warn { color: var(--warn); }
 .bad { color: var(--bad); }
 
-#app, #pano { position: fixed; inset: 0; }
+#app { position: fixed; inset: 0; }
+/* Google imposta position: relative sul contenitore: servono larghezza e altezza esplicite */
+#pano { position: absolute !important; inset: 0; width: 100%; height: 100%; z-index: 0; }
+#top, #progress, #next, #compass, #minimap-wrap, #touch { z-index: 10; }
 
 /* Barra in alto */
 #top { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
@@ -132,7 +135,7 @@ details li { margin: 4px 0; }
 }
 
 /* Strada percorsa dipinta nell'immagine */
-#ground { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
+#ground { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
 #btn-ground.off { opacity: 0.45; }
 
 /* Pulsanti touch: solo su telefono / tablet */

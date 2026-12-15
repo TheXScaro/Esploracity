@@ -4,6 +4,7 @@ import { Tracker } from './tracker.js';
 import { storage } from './storage.js';
 import { Controls } from './controls.js';
 import { MiniMap } from './minimap.js';
+import { GroundOverlay } from './overlay.js';
 
 /* global google */
 
@@ -82,7 +83,20 @@ function createPanorama() {
   p.addListener('pano_changed', onPano);
   p.addListener('pov_changed', onPov);
   p.addListener('links_changed', updateCompass);
+  p.addListener('zoom_changed', () => state.overlay.request());
+  p.addListener('status_changed', () => {
+    const s = p.getStatus();
+    if (s && s !== 'OK') toast(`Street View non disponibile qui (${s})`);
+  });
   state.panorama = p;
+  state.overlay = new GroundOverlay($('#app'));
+  state.overlay.bind(() => ({
+    pos: curPos(),
+    pov: p.getPov(),
+    zoom: p.getZoom(),
+    trail: state.progress?.trail,
+  }));
+  state.overlay.setEnabled(localStorage.getItem('esploratore:ground') !== '0');
 }
 
 /** Trova il panorama Street View più vicino a pos, allargando il raggio. */
@@ -183,6 +197,14 @@ const actions = {
   },
   toggleHelp: () => $('#help').classList.toggle('hidden'),
   togglePanel: () => $('#panel').classList.toggle('hidden'),
+  toggleGround() {
+    if (!state.overlay) return;
+    const on = !state.overlay.enabled;
+    state.overlay.setEnabled(on);
+    localStorage.setItem('esploratore:ground', on ? '1' : '0');
+    $('#btn-ground').classList.toggle('off', !on);
+    toast(on ? 'Strada percorsa colorata: attiva' : 'Strada percorsa colorata: spenta');
+  },
   escape() {
     $('#help').classList.add('hidden');
     $('#panel').classList.add('hidden');
@@ -236,6 +258,7 @@ function onMove() {
 
   updateStats();
   updateNext();
+  state.overlay?.request();
   scheduleSave();
 }
 
@@ -245,6 +268,7 @@ function onPov() {
   if (state.progress?.last) state.progress.last.heading = pov.heading;
   updateCompass();
   drawNextArrow();
+  state.overlay?.request();
 }
 
 // ---------------------------------------------------------------- Percorso fatto
@@ -708,6 +732,23 @@ function initHud() {
   };
   $('#setup-close').onclick = () => state.town && $('#setup').classList.add('hidden');
   $('#btn-map').onclick = actions.toggleMap;
+  $('#btn-ground').onclick = actions.toggleGround;
+  $('#btn-ground').classList.toggle('off', localStorage.getItem('esploratore:ground') === '0');
+  // pulsanti touch (telefono / tablet)
+  const hold = (el, fn) => {
+    let timer = null;
+    const stop = () => clearInterval(timer);
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      fn();
+      timer = setInterval(fn, 450);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop));
+  };
+  hold($('#t-fwd'), actions.forward);
+  hold($('#t-back'), actions.back);
+  $('#t-left').onclick = () => actions.turn(-45);
+  $('#t-right').onclick = () => actions.turn(45);
   $('#btn-list').onclick = actions.togglePanel;
   $('#btn-help').onclick = actions.toggleHelp;
   $('#help').onclick = (e) => e.target.id === 'help' && actions.toggleHelp();
@@ -763,6 +804,9 @@ function initHud() {
 }
 
 // ---------------------------------------------------------------- Avvio
+
+window.addEventListener('error', (e) => toast(`Errore: ${e.message}`));
+window.addEventListener('unhandledrejection', (e) => toast(`Errore: ${e.reason?.message || e.reason}`));
 
 const controls = new Controls(actions);
 controls.onGamepadChange = (id, on) => {

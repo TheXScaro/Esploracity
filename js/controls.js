@@ -95,6 +95,9 @@ export class Controls {
       case 'KeyM':
         this.a.toggleMap();
         break;
+      case 'KeyG':
+        this.a.toggleGround();
+        break;
       case 'KeyL':
         this.a.togglePanel();
         break;

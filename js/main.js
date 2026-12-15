@@ -1,10 +1,10 @@
-import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=9';
-import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=9';
-import { Tracker } from './tracker.js?v=9';
-import { storage } from './storage.js?v=9';
-import { Controls } from './controls.js?v=9';
-import { MiniMap } from './minimap.js?v=9';
-import { GroundOverlay } from './overlay.js?v=9';
+import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=10';
+import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=10';
+import { Tracker } from './tracker.js?v=10';
+import { storage } from './storage.js?v=10';
+import { Controls } from './controls.js?v=10';
+import { MiniMap } from './minimap.js?v=10';
+import { GroundOverlay } from './overlay.js?v=10';
 
 /* global google */
 
@@ -255,6 +255,7 @@ function onMove() {
   // Già passato di qui? (guardo il percorso fatto, esclusi gli ultimi passi)
   const again = trailHit(pos, 9, 4);
   const badge = $('#again');
+  $('#seen-frame').classList.toggle('hidden', !again);
   if (again) {
     badge.classList.remove('hidden');
     if (!state.wasAgain) toast('Sei già passato di qui');

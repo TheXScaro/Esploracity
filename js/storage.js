@@ -67,6 +67,10 @@ export const storage = {
     }));
   },
 
+  /** Luoghi salvati: unica lista per tutti i paesi, mai cancellata dagli azzeramenti. */
+  getPlaces: () => get('places', []),
+  setPlaces: (list) => set('places', list),
+
   getProgress: (id) => get('progress:' + id),
   setProgress: (id, p) => set('progress:' + id, p),
 };

@@ -24,7 +24,8 @@ un posto visto una volta, di cui si ricorda solo il nome del paese.
 | Avanti / indietro | W S o ↑ ↓ | Stick sinistro, A / B (✕ / ○), croce |
 | Girarsi | A D o ← →, trascina | Stick, grilletti, croce ← → |
 | Guarda su / giù | R / F | Stick destro |
-| Segnaposto | B o Spazio | X / □ |
+| Segnaposto "forse è qui" | B o Spazio | X / □ |
+| Salva il luogo ❤ | P | View / Share |
 | Via più vicina da esplorare | N | Y / △ |
 | Torna all'ultimo incrocio | I o Backspace | LB / L1 |
 | Mappa grande | M | Menu / Options |

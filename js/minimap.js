@@ -29,6 +29,7 @@ export class MiniMap {
     this.targetMarker = null;
     this.bookmarkLayer = L.layerGroup().addTo(this.map);
     this.placeLayer = L.layerGroup().addTo(this.map);
+    this.savedLayer = L.layerGroup().addTo(this.map);
 
     this.me = L.marker([0, 0], {
       icon: L.divIcon({
@@ -137,6 +138,22 @@ export class MiniMap {
         })
         .addTo(this.bookmarkLayer);
     });
+  }
+
+  setSaved(list, onClick) {
+    this.savedLayer.clearLayers();
+    for (const p of list) {
+      L.marker([p.lat, p.lng], {
+        icon: L.divIcon({ className: 'saved-icon', html: '❤', iconSize: [22, 22], iconAnchor: [11, 11] }),
+        title: p.name,
+        zIndexOffset: 500,
+      })
+        .on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          onClick(p);
+        })
+        .addTo(this.savedLayer);
+    }
   }
 
   setPlaces(list, onClick) {

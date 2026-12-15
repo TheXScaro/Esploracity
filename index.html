@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Esploratore Street View del paese</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
@@ -27,6 +27,7 @@
       <a id="lnk-maps" class="hud-link" href="#" target="_blank" rel="noopener" title="Apri questo punto in Google Maps">📍</a>
       <a id="lnk-earth" class="hud-link" href="#" target="_blank" rel="noopener" title="Apri questo punto in Google Earth">🌍</a>
       <button id="btn-junction" title="Torna all'ultimo incrocio (I o Backspace)">⤺</button>
+      <button id="btn-save" title="Salva questo luogo (P)">❤</button>
       <button id="btn-bookmark" title="Segnaposto: forse è qui (B)">★</button>
       <button id="btn-list" title="Segnaposto e ricerca (L)">☷</button>
       <button id="btn-ground" title="Colora la strada già percorsa nell'immagine (G)">🟩</button>
@@ -61,7 +62,10 @@
     </div>
 
     <aside id="panel" class="hidden">
-      <div class="panel-head"><h2>Segnaposto</h2><button id="panel-close">✕</button></div>
+      <div class="panel-head"><h2>❤ Luoghi salvati (tutti i paesi)</h2><button id="panel-close">✕</button></div>
+      <div id="saved-list"></div>
+
+      <h2>★ Segnaposto "forse è qui"</h2>
       <div id="bookmarks"></div>
 
       <h2>Cerca un luogo nel paese</h2>
@@ -95,6 +99,16 @@
         <button id="t-back" aria-label="Indietro">▼</button>
       </div>
       <button id="t-right" aria-label="Gira a destra">↻</button>
+    </div>
+
+    <div id="save-dialog" class="hidden">
+      <div class="card">
+        <h2>❤ Salva questo luogo</h2>
+        <input id="save-name" placeholder="Nome (es. Belvedere sul lago)">
+        <input id="save-note" placeholder="Nota facoltativa">
+        <div class="row-btns"><button id="save-ok">Salva</button><button id="save-cancel">Annulla</button></div>
+        <p class="muted">Lo ritrovi nel pannello ☷ e nella schermata iniziale. Non viene cancellato da "Azzera" o "Cancella tutto".</p>
+      </div>
     </div>
 
     <div id="toast"></div>
@@ -135,6 +149,7 @@
         </form>
         <div id="town-results"></div>
         <div id="recent"></div>
+        <div id="saved-setup"></div>
       </section>
       <p class="credits">Confini e vie © OpenStreetMap · Immagini © Google Street View</p>
     </div>
@@ -158,7 +173,8 @@
         <tr><td>Colora la strada percorsa nell'immagine</td><td><kbd>G</kbd></td><td>pulsante 🟩</td></tr>
         <tr><td>Mappa grande</td><td><kbd>M</kbd></td><td>Menu / Options</td></tr>
         <tr><td>Elenco segnaposto e ricerca</td><td><kbd>L</kbd></td><td>Click stick destro (R3)</td></tr>
-        <tr><td>Questo aiuto</td><td><kbd>H</kbd></td><td>View / Share</td></tr>
+        <tr><td>Salva il luogo (❤)</td><td><kbd>P</kbd></td><td>View / Share</td></tr>
+        <tr><td>Questo aiuto</td><td><kbd>H</kbd></td><td>pulsante ?</td></tr>
       </table>
       <p>Puoi anche cliccare sulla strada o sulle frecce in Street View, e cliccare un punto della minimappa per saltarci.</p>
       <p><span class="l-done-txt">Verde</span> = vie già percorse, <span class="l-todo-txt">grigio</span> = da fare, <span class="l-trail-txt">arancione</span> = il tuo percorso. Nella bussola in basso le frecce verdi portano dove sei già stato, e nell'immagine la strada già percorsa è dipinta di verde (tasto G per spegnerla).</p>
@@ -168,6 +184,6 @@
 
   <div id="loading" class="hidden"><div class="spinner"></div><span></span></div>
 
-  <script type="module" src="js/main.js?v=7"></script>
+  <script type="module" src="js/main.js?v=8"></script>
 </body>
 </html>

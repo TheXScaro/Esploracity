@@ -94,6 +94,9 @@ export class Controls {
         e.preventDefault();
         this.a.junction();
         break;
+      case 'KeyP':
+        this.a.savePlace();
+        break;
       case 'KeyN':
         this.a.nearest();
         break;
@@ -192,7 +195,7 @@ export class Controls {
     if (down(BTN.LB)) this.a.junction();
     if (down(BTN.RB)) this.a.zoom(0); // zoom a ciclo
     if (down(BTN.START)) this.a.toggleMap();
-    if (down(BTN.BACK)) this.a.toggleHelp();
+    if (down(BTN.BACK)) this.a.savePlace();
     if (down(BTN.R3)) this.a.togglePanel();
     if (down(BTN.L3)) this.a.turn(180);
 

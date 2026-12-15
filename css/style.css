@@ -185,3 +185,13 @@ details li { margin: 4px 0; }
 .hud-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; }
 .hud-link:hover { background: rgba(255,255,255,0.2); }
 @media (max-width: 700px) { #top .hud-link { width: 36px; height: 36px; font-size: 16px; } }
+
+/* Luoghi salvati */
+.saved-icon { color: #ff4d6d; font-size: 18px; line-height: 22px; text-align: center; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.bm.saved { border-color: rgba(255, 77, 109, 0.45); }
+.saved-note { color: #cdd5df; font-size: 12px; margin: 4px 0; }
+.bm-actions a { font-size: 12px; }
+#btn-save { color: #ff4d6d; }
+#save-dialog { position: fixed; inset: 0; z-index: 260; background: rgba(5, 8, 14, 0.6); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#save-dialog .card { max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
+#save-dialog h2 { margin: 0; font-size: 18px; }

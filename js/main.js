@@ -1,10 +1,10 @@
-import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=7';
-import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=7';
-import { Tracker } from './tracker.js?v=7';
-import { storage } from './storage.js?v=7';
-import { Controls } from './controls.js?v=7';
-import { MiniMap } from './minimap.js?v=7';
-import { GroundOverlay } from './overlay.js?v=7';
+import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=8';
+import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=8';
+import { Tracker } from './tracker.js?v=8';
+import { storage } from './storage.js?v=8';
+import { Controls } from './controls.js?v=8';
+import { MiniMap } from './minimap.js?v=8';
+import { GroundOverlay } from './overlay.js?v=8';
 
 /* global google */
 
@@ -206,6 +206,7 @@ const actions = {
     else p.setZoom(Math.max(0, Math.min(4, z + d * 0.5)));
   },
   bookmark: addBookmark,
+  savePlace: openSaveDialog,
   nearest: goNearest,
   junction: goLastJunction,
   toggleMap() {
@@ -626,6 +627,131 @@ function renderBookmarks() {
   });
 }
 
+// ---------------------------------------------------------------- Luoghi salvati
+
+function openSaveDialog() {
+  const pos = curPos();
+  if (!state.panorama || !pos) return;
+  const dlg = $('#save-dialog');
+  $('#save-name').value = ($('#street').textContent || '').split(',')[0] || '';
+  $('#save-note').value = '';
+  dlg.classList.remove('hidden');
+  controls.enabled = false;
+  setTimeout(() => $('#save-name').select(), 30);
+}
+
+function closeSaveDialog() {
+  $('#save-dialog').classList.add('hidden');
+  controls.enabled = true;
+}
+
+function saveCurrentPlace() {
+  const p = state.panorama;
+  const pos = curPos();
+  if (!p || !pos) return;
+  const pov = p.getPov();
+  const place = {
+    id: Date.now().toString(36),
+    name: $('#save-name').value.trim() || 'Luogo senza nome',
+    note: $('#save-note').value.trim(),
+    townId: state.town.id,
+    townName: state.town.name,
+    lat: pos.lat,
+    lng: pos.lng,
+    pano: p.getPano(),
+    heading: pov.heading,
+    pitch: pov.pitch,
+    zoom: p.getZoom(),
+    address: $('#street').textContent,
+    t: Date.now(),
+  };
+  const list = storage.getPlaces();
+  list.unshift(place);
+  storage.setPlaces(list);
+  closeSaveDialog();
+  renderSaved();
+  toast(`❤ Salvato: ${place.name}`);
+}
+
+async function openSaved(pl) {
+  if (!state.town || pl.townId !== state.town.id) {
+    const town = storage.getTown(pl.townId);
+    if (!town) return toast('Dati del paese non trovati: riapri il paese dalla ricerca');
+    await openTown(town);
+  }
+  state.alignOnLinks = false;
+  state.panorama.setPano(pl.pano);
+  state.panorama.setPov({ heading: pl.heading, pitch: pl.pitch || 0 });
+  if (pl.zoom != null) state.panorama.setZoom(pl.zoom);
+  $('#panel').classList.add('hidden');
+  $('#setup').classList.add('hidden');
+}
+
+function savedHtml(list, withTown) {
+  return list
+    .map(
+      (pl) => `<div class="bm saved" data-id="${esc(pl.id)}">
+        <div class="bm-head"><b>❤ ${esc(pl.name)}</b> <span>${withTown ? esc(pl.townName) + ' · ' : ''}${new Date(pl.t).toLocaleDateString('it-IT')}</span></div>
+        ${pl.note ? `<div class="saved-note">${esc(pl.note)}</div>` : ''}
+        <div class="bm-actions">
+          <button class="go">Vai</button>
+          <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${pl.lat.toFixed(6)},${pl.lng.toFixed(6)}">Maps</a>
+          <a target="_blank" rel="noopener" href="https://earth.google.com/web/@${pl.lat.toFixed(6)},${pl.lng.toFixed(6)},250a,400d,35y,${Math.round(pl.heading)}h,60t,0r">Earth</a>
+          <button class="ren">Rinomina</button>
+          <button class="del">Elimina</button>
+        </div>
+      </div>`,
+    )
+    .join('');
+}
+
+function bindSaved(el) {
+  el.querySelectorAll('.saved').forEach((row) => {
+    const id = row.dataset.id;
+    const find = () => storage.getPlaces().find((x) => x.id === id);
+    row.querySelector('.go').onclick = () => {
+      const pl = find();
+      if (pl) openSaved(pl);
+    };
+    row.querySelector('.ren').onclick = () => {
+      const list = storage.getPlaces();
+      const pl = list.find((x) => x.id === id);
+      const name = prompt('Nuovo nome', pl.name);
+      if (name == null) return;
+      pl.name = name.trim() || pl.name;
+      const note = prompt('Nota (facoltativa)', pl.note || '');
+      if (note != null) pl.note = note.trim();
+      storage.setPlaces(list);
+      renderSaved();
+    };
+    row.querySelector('.del').onclick = () => {
+      const pl = find();
+      if (!pl || !confirm(`Eliminare il luogo salvato "${pl.name}"?`)) return;
+      storage.setPlaces(storage.getPlaces().filter((x) => x.id !== id));
+      renderSaved();
+    };
+  });
+}
+
+function renderSaved() {
+  const all = storage.getPlaces();
+  const el = $('#saved-list');
+  if (el) {
+    el.innerHTML = all.length
+      ? savedHtml(all, true)
+      : '<p class="muted">Nessun luogo salvato. Premi <kbd>P</kbd> o ❤ quando trovi un posto che vuoi ricordare.</p>';
+    bindSaved(el);
+  }
+  const setupEl = $('#saved-setup');
+  if (setupEl) {
+    setupEl.innerHTML = all.length ? '<h3>❤ Luoghi salvati</h3>' + savedHtml(all, true) : '';
+    bindSaved(setupEl);
+  }
+  if (state.minimap && state.town) {
+    state.minimap.setSaved(all.filter((x) => x.townId === state.town.id), openSaved);
+  }
+}
+
 // ---------------------------------------------------------------- Salvataggio
 
 let saveTimer = null;
@@ -654,7 +780,7 @@ document.addEventListener('visibilitychange', () => document.hidden && save());
 
 function exportProgress() {
   save();
-  const data = { app: 'esploratore-street-view', version: 1, town: state.town, progress: state.progress };
+  const data = { app: 'esploratore-street-view', version: 1, town: state.town, progress: state.progress, places: storage.getPlaces() };
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -669,6 +795,13 @@ async function importProgress(file) {
     if (data.app !== 'esploratore-street-view') throw new Error('File non riconosciuto');
     storage.setTown(data.town);
     storage.setProgress(data.town.id, data.progress);
+    if (Array.isArray(data.places)) {
+      // unisco i luoghi salvati senza duplicati
+      const list = storage.getPlaces();
+      const ids = new Set(list.map((x) => x.id));
+      for (const pl of data.places) if (!ids.has(pl.id)) list.push(pl);
+      storage.setPlaces(list);
+    }
     await openTown(data.town);
     toast('Esplorazione importata');
   } catch (e) {
@@ -728,6 +861,7 @@ async function openTown(town) {
     state.minimap.setTown(town, tracker);
     drawTrail();
     renderBookmarks();
+    renderSaved();
     updateStats(true);
 
     setLoading('Carico Street View…');
@@ -843,12 +977,14 @@ function initSetup() {
 
   $('#town-form').addEventListener('submit', doTownSearch);
   renderRecent();
+  renderSaved();
 }
 
 function initHud() {
   $('#btn-menu').onclick = () => {
     save();
     renderRecent();
+    renderSaved();
     $('#setup').classList.remove('hidden');
   };
   $('#setup-close').onclick = () => state.town && $('#setup').classList.add('hidden');
@@ -881,6 +1017,15 @@ function initHud() {
   $('#btn-bookmark').onclick = addBookmark;
   $('#btn-next').onclick = goNearest;
   $('#btn-junction').onclick = goLastJunction;
+  $('#btn-save').onclick = openSaveDialog;
+  $('#save-ok').onclick = saveCurrentPlace;
+  $('#save-cancel').onclick = closeSaveDialog;
+  ['#save-name', '#save-note'].forEach((sel) =>
+    $(sel).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveCurrentPlace();
+      if (e.key === 'Escape') closeSaveDialog();
+    }),
+  );
   $('#t-junction').onclick = goLastJunction;
   $('#next').onclick = goNearest;
   $('#btn-export').onclick = exportProgress;
@@ -914,7 +1059,7 @@ function initHud() {
   // doppia conferma: cancella tutto, segnaposto compresi
   $('#btn-wipe').onclick = () => {
     const name = state.town.name;
-    if (!confirm(`Cancellare TUTTA l'esplorazione di ${name}? Vie percorse, percorso e segnaposto.`)) return;
+    if (!confirm(`Cancellare TUTTA l'esplorazione di ${name}? Vie percorse, percorso e segnaposto. I luoghi salvati ❤ restano.`)) return;
     if (!confirm(`Ultima conferma: l'esplorazione di ${name} verrà cancellata e non si potrà recuperare. Procedo?`)) return;
     wipe(true);
   };

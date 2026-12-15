@@ -1,10 +1,10 @@
-import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js';
-import { searchTowns, searchPlaces, fetchStreets } from './osm.js';
-import { Tracker } from './tracker.js';
-import { storage } from './storage.js';
-import { Controls } from './controls.js';
-import { MiniMap } from './minimap.js';
-import { GroundOverlay } from './overlay.js';
+import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=4';
+import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=4';
+import { Tracker } from './tracker.js?v=4';
+import { storage } from './storage.js?v=4';
+import { Controls } from './controls.js?v=4';
+import { MiniMap } from './minimap.js?v=4';
+import { GroundOverlay } from './overlay.js?v=4';
 
 /* global google */
 
@@ -79,6 +79,8 @@ function createPanorama() {
     clickToGo: true,
     visible: true,
   });
+  // Google mette position: relative sul contenitore: forzo le dimensioni anche da qui
+  Object.assign($('#pano').style, { position: 'absolute', inset: '0', width: '100%', height: '100%' });
   p.addListener('position_changed', onMove);
   p.addListener('pano_changed', onPano);
   p.addListener('pov_changed', onPov);

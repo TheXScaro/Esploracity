@@ -49,3 +49,7 @@ python3 -m http.server 8000
 e apri http://localhost:8000.
 
 Dati: © OpenStreetMap contributors (ODbL), immagini © Google.
+
+## Aggiornamenti
+
+Quando cambi CSS o JS, aumenta il numero `?v=` in `index.html` e negli `import` dei file `js/`, così i browser non usano la versione vecchia in cache.

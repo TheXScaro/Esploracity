@@ -1,10 +1,10 @@
-import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=10';
-import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=10';
-import { Tracker } from './tracker.js?v=10';
-import { storage } from './storage.js?v=10';
-import { Controls } from './controls.js?v=10';
-import { MiniMap } from './minimap.js?v=10';
-import { GroundOverlay } from './overlay.js?v=10';
+import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=11';
+import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=11';
+import { Tracker } from './tracker.js?v=11';
+import { storage } from './storage.js?v=11';
+import { Controls } from './controls.js?v=11';
+import { MiniMap } from './minimap.js?v=11';
+import { GroundOverlay } from './overlay.js?v=11';
 
 /* global google */
 
@@ -628,6 +628,80 @@ function renderBookmarks() {
   });
 }
 
+// ---------------------------------------------------------------- Zone di esclusione
+
+function startZoneDraw() {
+  if (!state.minimap || !state.town) return;
+  const wrap = $('#minimap-wrap');
+  if (!wrap.classList.contains('big')) actions.toggleMap();
+  wrap.classList.add('drawing');
+  $('#panel').classList.add('hidden');
+  state.minimap.startDrawing((n) => {
+    $('#zone-count').textContent = n;
+    $('#zone-save').disabled = n < 3;
+  });
+}
+
+function endZoneDraw(saveIt) {
+  const pts = state.minimap.stopDrawing();
+  $('#minimap-wrap').classList.remove('drawing');
+  if (!saveIt) return toast('Zona annullata');
+  if (pts.length < 3) return toast('Servono almeno 3 punti');
+  const zones = state.progress.zones;
+  zones.push({ id: Date.now().toString(36), name: `Zona ${zones.length + 1}`, points: pts.map(([a, b]) => [+a.toFixed(6), +b.toFixed(6)]) });
+  applyZones();
+  const excl = state.tracker.excluded.reduce((a, b) => a + b, 0);
+  toast(`Zona esclusa salvata: ${excl * 15 >= 1000 ? (excl * 15 / 1000).toFixed(1) + ' km' : excl * 15 + ' m'} di strade escluse in tutto`);
+}
+
+function applyZones() {
+  state.tracker.setExclusions(state.progress.zones);
+  state.minimap.setZones(state.progress.zones);
+  state.minimap.updateVisited(state.tracker);
+  renderZones();
+  updateStats(true);
+  updateNext();
+  scheduleSave(true);
+}
+
+function renderZones() {
+  const el = $('#zones-list');
+  const zones = state.progress?.zones || [];
+  if (!zones.length) {
+    el.innerHTML = '<p class="muted">Nessuna zona. Usa ⛔ sulla mappa per disegnarne una: le strade dentro non contano nella percentuale.</p>';
+    return;
+  }
+  el.innerHTML = zones
+    .map(
+      (z, i) => `<div class="bm zone" data-i="${i}"><div class="bm-head"><b>⛔ ${esc(z.name)}</b> <span>${z.points.length} punti</span></div>
+      <div class="bm-actions"><button class="show">Mostra</button><button class="ren">Rinomina</button><button class="del">Elimina</button></div></div>`,
+    )
+    .join('');
+  el.querySelectorAll('.zone').forEach((row) => {
+    const z = zones[Number(row.dataset.i)];
+    row.querySelector('.show').onclick = () => {
+      $('#panel').classList.add('hidden');
+      if (!$('#minimap-wrap').classList.contains('big')) actions.toggleMap();
+      setTimeout(() => {
+        state.minimap.follow = false;
+        state.minimap.map.fitBounds(z.points, { padding: [60, 60] });
+      }, 400);
+    };
+    row.querySelector('.ren').onclick = () => {
+      const n = prompt('Nome della zona', z.name);
+      if (n == null) return;
+      z.name = n.trim() || z.name;
+      renderZones();
+      scheduleSave(true);
+    };
+    row.querySelector('.del').onclick = () => {
+      if (!confirm(`Eliminare "${z.name}"? Le sue strade torneranno a contare nella percentuale.`)) return;
+      zones.splice(zones.indexOf(z), 1);
+      applyZones();
+    };
+  });
+}
+
 // ---------------------------------------------------------------- Luoghi salvati
 
 function openSaveDialog() {
@@ -837,7 +911,7 @@ async function openTown(town) {
     state.tracker = tracker;
     state.lastPos = null;
     state.progress = Object.assign(
-      { trail: [], panoVisits: {}, bookmarks: [], junctions: [], last: null },
+      { trail: [], panoVisits: {}, bookmarks: [], junctions: [], zones: [], last: null },
       storage.getProgress(town.id) || {},
     );
     if (!tracker.importState(state.progress.tracker) && state.progress.trail.length) {
@@ -859,7 +933,11 @@ async function openTown(town) {
       state.minimap = new MiniMap($('#minimap'), { onClick: jumpFromMap });
     }
     state.minimap.invalidate();
+    tracker.setExclusions(state.progress.zones);
     state.minimap.setTown(town, tracker);
+    state.minimap.setSnapPoints(tracker, town);
+    state.minimap.setZones(state.progress.zones);
+    renderZones();
     drawTrail();
     renderBookmarks();
     renderSaved();
@@ -1015,6 +1093,11 @@ function initHud() {
   $('#btn-recenter').onclick = () => state.minimap.recenter();
   $('#btn-all').onclick = () => state.minimap.showAll(state.town);
   $('#btn-full').onclick = actions.toggleMap;
+  $('#btn-zone').onclick = startZoneDraw;
+  $('#zone-undo').onclick = () => state.minimap.undoDrawPoint();
+  $('#zone-save').onclick = () => endZoneDraw(true);
+  $('#zone-cancel').onclick = () => endZoneDraw(false);
+  $('#btn-zone-panel').onclick = startZoneDraw;
   $('#btn-bookmark').onclick = addBookmark;
   $('#btn-next').onclick = goNearest;
   $('#btn-junction').onclick = goLastJunction;

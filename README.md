@@ -16,6 +16,7 @@ un posto visto una volta, di cui si ricorda solo il nome del paese.
 8. **Salvataggio automatico** nel browser, con esporta / importa.
 9. **Segnaposto "forse è qui"** (B / X / □) con note e link a Google Maps.
 10. Ricerca di luoghi dentro il paese (chiesa, lago, bar...).
+11. **Zone di esclusione** (⛔ sulla mappa): poligoni con punti magnetici; le strade dentro non contano nella percentuale.
 
 ## Comandi
 

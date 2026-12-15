@@ -19,7 +19,14 @@ export class MiniMap {
 
     this.follow = true;
     this.map.on('dragstart', () => (this.follow = false));
-    this.map.on('click', (e) => onClick?.({ lat: e.latlng.lat, lng: e.latlng.lng }));
+    this.drawing = null; // { points: [], onChange }
+    this.map.on('click', (e) => {
+      if (this.drawing) return this.addDrawPoint(e.latlng);
+      onClick?.({ lat: e.latlng.lat, lng: e.latlng.lng });
+    });
+    this.zoneLayer = L.layerGroup().addTo(this.map);
+    this.drawLayer = L.layerGroup().addTo(this.map);
+    this.excludedLayer = null;
 
     this.boundaryLayer = null;
     this.streetLayer = null;
@@ -65,7 +72,92 @@ export class MiniMap {
     this.map.fitBounds([[s, w], [n, e]]);
   }
 
+  /** Punti "magnetici": nodi delle vie (incroci compresi) e del confine. */
+  setSnapPoints(tracker, town) {
+    const pts = [];
+    for (const w of tracker.ways) for (const c of w.coords) pts.push([c.lat, c.lng]);
+    const polys = town.boundary.type === 'Polygon' ? [town.boundary.coordinates] : town.boundary.coordinates;
+    for (const p of polys) for (const [lng, lat] of p[0]) pts.push([lat, lng]);
+    this.snapPts = pts;
+    this.snapSegs = tracker.ways.map((w) => w.coords.map((c) => [c.lat, c.lng]));
+  }
+
+  snap(latlng) {
+    const m = this.map;
+    const P = m.latLngToContainerPoint(latlng);
+    let best = null, bd = 22; // pixel: aggancio forte a nodi e incroci
+    for (const q of this.snapPts || []) {
+      const Q = m.latLngToContainerPoint(q);
+      const d = Math.hypot(Q.x - P.x, Q.y - P.y);
+      if (d < bd) { bd = d; best = q; }
+    }
+    if (best) return L.latLng(best[0], best[1]);
+    // altrimenti al punto più vicino lungo una via
+    let bestPt = null; bd = 14;
+    for (const seg of this.snapSegs || []) {
+      for (let i = 1; i < seg.length; i++) {
+        const A = m.latLngToContainerPoint(seg[i - 1]), B = m.latLngToContainerPoint(seg[i]);
+        const dx = B.x - A.x, dy = B.y - A.y, L2 = dx * dx + dy * dy;
+        const t = L2 ? Math.max(0, Math.min(1, ((P.x - A.x) * dx + (P.y - A.y) * dy) / L2)) : 0;
+        const X = A.x + t * dx, Y = A.y + t * dy;
+        const d = Math.hypot(X - P.x, Y - P.y);
+        if (d < bd) { bd = d; bestPt = L.point(X, Y); }
+      }
+    }
+    return bestPt ? m.containerPointToLatLng(bestPt) : latlng;
+  }
+
+  startDrawing(onChange) {
+    this.drawing = { points: [], onChange };
+    this.renderDrawing();
+  }
+
+  addDrawPoint(latlng) {
+    const p = this.snap(latlng);
+    this.drawing.points.push([p.lat, p.lng]);
+    this.renderDrawing();
+  }
+
+  undoDrawPoint() {
+    if (!this.drawing) return;
+    this.drawing.points.pop();
+    this.renderDrawing();
+  }
+
+  stopDrawing() {
+    const pts = this.drawing ? this.drawing.points : [];
+    this.drawing = null;
+    this.drawLayer.clearLayers();
+    return pts;
+  }
+
+  renderDrawing() {
+    this.drawLayer.clearLayers();
+    if (!this.drawing) return;
+    const pts = this.drawing.points;
+    if (pts.length >= 2) {
+      L.polygon(pts, { color: '#ff4d4d', weight: 2, dashArray: '6 4', fillColor: '#ff4d4d', fillOpacity: 0.15, interactive: false }).addTo(this.drawLayer);
+    }
+    pts.forEach((p, i) =>
+      L.circleMarker(p, { radius: i === 0 ? 8 : 6, color: '#fff', weight: 2, fillColor: '#ff4d4d', fillOpacity: 1, interactive: false }).addTo(this.drawLayer),
+    );
+    this.drawing.onChange?.(pts.length);
+  }
+
+  setZones(zones) {
+    this.zoneLayer.clearLayers();
+    for (const z of zones) {
+      L.polygon(z.points, {
+        color: '#ff4d4d', weight: 2, fillColor: '#ff4d4d', fillOpacity: 0.18, interactive: false, renderer: this.renderer,
+      }).addTo(this.zoneLayer);
+    }
+  }
+
   updateVisited(tracker) {
+    if (this.excludedLayer) this.excludedLayer.remove();
+    this.excludedLayer = L.polyline(tracker.excludedRuns(), {
+      color: '#7a2e2e', weight: 3, opacity: 0.95, interactive: false, renderer: this.renderer,
+    }).addTo(this.map);
     if (this.visitedLayer) this.visitedLayer.remove();
     this.visitedLayer = L.polyline(tracker.visitedRuns(), {
       color: '#2ec4b6',

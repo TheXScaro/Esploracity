@@ -2,7 +2,7 @@
 // Ogni via viene campionata ogni STEP metri; un campione diventa "visto"
 // quando passi entro VISIT_RADIUS metri.
 
-import { dist, sampleLine, pointInGeo, lerp } from './geo.js?v=10';
+import { dist, sampleLine, pointInGeo, lerp } from './geo.js?v=11';
 
 const STEP = 15;
 const VISIT_RADIUS = 20;
@@ -25,6 +25,8 @@ export class Tracker {
     // tratti senza copertura Street View: esclusi dal conteggio e dai suggerimenti
     this.skip = new Uint8Array(this.samples.length);
     this.skipCount = 0;
+    // tratti dentro le zone di esclusione: non contano e non vengono suggeriti
+    this.excluded = new Uint8Array(this.samples.length);
 
     // Griglia per trovare velocemente i campioni vicini
     const lat0 = this.samples[0]?.lat ?? 45;
@@ -103,22 +105,47 @@ export class Tracker {
     return n;
   }
 
-  percent() {
-    const total = this.samples.length - this.skipCount;
-    return total > 0 ? Math.min(100, (100 * this.visitedCount) / total) : 0;
+  /** Imposta le zone di esclusione (liste di [lat, lng]). */
+  setExclusions(zones) {
+    this.excluded.fill(0);
+    for (const z of zones || []) {
+      if (!z.points || z.points.length < 3) continue;
+      const geo = { type: 'Polygon', coordinates: [z.points.map(([lat, lng]) => [lng, lat])] };
+      for (let i = 0; i < this.samples.length; i++) if (!this.excluded[i] && pointInGeo(this.samples[i], geo)) this.excluded[i] = 1;
+    }
   }
 
+  counts(from = 0, to = this.samples.length) {
+    let total = 0, seen = 0;
+    for (let i = from; i < to; i++) {
+      if (this.skip[i] || this.excluded[i]) continue;
+      total++;
+      seen += this.visited[i];
+    }
+    return { total, seen };
+  }
+
+  percent() {
+    const { total, seen } = this.counts();
+    return total > 0 ? Math.min(100, (100 * seen) / total) : 0;
+  }
+
+  /** Quota percorsa della via w; null se è tutta esclusa. */
   wayRatio(w) {
     const way = this.ways[w];
-    let v = 0;
-    for (let i = way.start; i < way.end; i++) v += this.visited[i];
-    return v / (way.end - way.start);
+    const { total, seen } = this.counts(way.start, way.end);
+    return total ? seen / total : null;
   }
 
   stats() {
-    let done = 0;
-    for (let w = 0; w < this.ways.length; w++) if (this.wayRatio(w) >= WAY_DONE) done++;
-    return { percent: this.percent(), waysDone: done, waysTotal: this.ways.length };
+    let done = 0, total = 0;
+    for (let w = 0; w < this.ways.length; w++) {
+      const r = this.wayRatio(w);
+      if (r == null) continue;
+      total++;
+      if (r >= WAY_DONE) done++;
+    }
+    return { percent: this.percent(), waysDone: done, waysTotal: total };
   }
 
   /** Campione non visto più vicino a p (preferendo vie con un nome). */
@@ -128,7 +155,7 @@ export class Tracker {
     let bestD = Infinity;
     const cosLat = Math.cos((p.lat * Math.PI) / 180);
     for (let i = 0; i < this.samples.length; i++) {
-      if (this.visited[i] || this.skip[i]) continue;
+      if (this.visited[i] || this.skip[i] || this.excluded[i]) continue;
       const s = this.samples[i];
       const dy = s.lat - p.lat;
       const dx = (s.lng - p.lng) * cosLat;
@@ -147,11 +174,19 @@ export class Tracker {
 
   /** Tratti percorsi, come liste di coordinate per disegnarli sulla mappa. */
   visitedRuns() {
+    return this.runs(this.visited);
+  }
+
+  excludedRuns() {
+    return this.runs(this.excluded);
+  }
+
+  runs(flags) {
     const runs = [];
     for (const way of this.ways) {
       let cur = null;
       for (let i = way.start; i < way.end; i++) {
-        if (this.visited[i]) {
+        if (flags[i]) {
           if (!cur) {
             cur = [];
             // collega al campione precedente per non lasciare buchi

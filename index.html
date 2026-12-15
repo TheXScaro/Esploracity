@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Esploratore Street View del paese</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=11">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
@@ -49,9 +49,14 @@
       <div id="minimap"></div>
       <div class="map-tools">
         <button id="btn-full" title="Mappa a schermo intero (M)">⛶</button>
+        <button id="btn-zone" title="Disegna una zona di esclusione">⛔</button>
         <button id="btn-recenter" title="Segui la mia posizione">◎</button>
         <button id="btn-all" title="Mostra tutto il paese">⤢</button>
         <button id="btn-next" title="Vai alla via da esplorare più vicina (N)">➤</button>
+      </div>
+      <div id="zone-bar">
+        <div>⛔ Tocca i punti del contorno: si agganciano a vie, incroci e confine · <b id="zone-count">0</b> punti</div>
+        <div class="row-btns"><button id="zone-undo">↶ Togli punto</button><button id="zone-save" disabled>✓ Salva zona</button><button id="zone-cancel">✕ Annulla</button></div>
       </div>
       <div class="big-hint">Tocca o clicca un punto su una via per iniziare a esplorare da lì · M o ⛶ per chiudere</div>
       <div class="legend">
@@ -68,6 +73,10 @@
 
       <h2>★ Segnaposto "forse è qui"</h2>
       <div id="bookmarks"></div>
+
+      <h2>⛔ Zone escluse</h2>
+      <div id="zones-list"></div>
+      <button id="btn-zone-panel">⛔ Disegna una nuova zona</button>
 
       <h2>Cerca un luogo nel paese</h2>
       <form id="place-form">
@@ -185,6 +194,6 @@
 
   <div id="loading" class="hidden"><div class="spinner"></div><span></span></div>
 
-  <script type="module" src="js/main.js?v=10"></script>
+  <script type="module" src="js/main.js?v=11"></script>
 </body>
 </html>

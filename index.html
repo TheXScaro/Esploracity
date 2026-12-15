@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Esploratore Street View del paese</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
@@ -23,6 +23,7 @@
       <span id="again" class="badge again hidden">↺ Già passato qui</span>
       <span id="pad" class="badge hidden">🎮</span>
       <div class="spacer"></div>
+      <button id="btn-junction" title="Torna all'ultimo incrocio (I o Backspace)">⤺</button>
       <button id="btn-bookmark" title="Segnaposto: forse è qui (B)">★</button>
       <button id="btn-list" title="Segnaposto e ricerca (L)">☷</button>
       <button id="btn-ground" title="Colora la strada già percorsa nell'immagine (G)">🟩</button>
@@ -42,10 +43,12 @@
     <div id="minimap-wrap">
       <div id="minimap"></div>
       <div class="map-tools">
+        <button id="btn-full" title="Mappa a schermo intero (M)">⛶</button>
         <button id="btn-recenter" title="Segui la mia posizione">◎</button>
         <button id="btn-all" title="Mostra tutto il paese">⤢</button>
         <button id="btn-next" title="Vai alla via da esplorare più vicina (N)">➤</button>
       </div>
+      <div class="big-hint">Tocca o clicca un punto su una via per iniziare a esplorare da lì · M o ⛶ per chiudere</div>
       <div class="legend">
         <span><i class="l-todo"></i>da fare</span>
         <span><i class="l-done"></i>percorsa</span>
@@ -82,6 +85,7 @@
     </aside>
 
     <div id="touch">
+      <button id="t-junction" aria-label="Torna all'ultimo incrocio" class="small">⤺</button>
       <button id="t-left" aria-label="Gira a sinistra">↺</button>
       <div class="col">
         <button id="t-fwd" aria-label="Avanti">▲</button>
@@ -143,7 +147,8 @@
         <tr><td>Indietro</td><td><kbd>S</kbd> o <kbd>↓</kbd></td><td>Stick sinistro giù, <b>B</b> / <b>○</b>, croce giù</td></tr>
         <tr><td>Girarsi</td><td><kbd>A</kbd> <kbd>D</kbd> o <kbd>←</kbd> <kbd>→</kbd>, trascina col mouse</td><td>Stick sinistro o destro, grilletti, croce ←/→ (90°)</td></tr>
         <tr><td>Guarda su/giù</td><td><kbd>R</kbd> / <kbd>F</kbd>, trascina col mouse</td><td>Stick destro</td></tr>
-        <tr><td>Zoom</td><td><kbd>+</kbd> / <kbd>-</kbd>, rotella</td><td>LB / RB (L1 / R1)</td></tr>
+        <tr><td>Torna all'ultimo incrocio</td><td><kbd>I</kbd> o <kbd>Backspace</kbd> (ancora = incrocio prima)</td><td>LB / L1</td></tr>
+        <tr><td>Zoom</td><td><kbd>+</kbd> / <kbd>-</kbd>, rotella</td><td>RB / R1 (a ciclo)</td></tr>
         <tr><td>Dietro-front</td><td>trascina</td><td>Click stick sinistro (L3)</td></tr>
         <tr><td>Segnaposto "forse è qui"</td><td><kbd>B</kbd> o <kbd>Spazio</kbd></td><td><b>X</b> / <b>□</b></td></tr>
         <tr><td>Via da esplorare più vicina</td><td><kbd>N</kbd></td><td><b>Y</b> / <b>△</b></td></tr>
@@ -154,12 +159,12 @@
       </table>
       <p>Puoi anche cliccare sulla strada o sulle frecce in Street View, e cliccare un punto della minimappa per saltarci.</p>
       <p><span class="l-done-txt">Verde</span> = vie già percorse, <span class="l-todo-txt">grigio</span> = da fare, <span class="l-trail-txt">arancione</span> = il tuo percorso. Nella bussola in basso le frecce verdi portano dove sei già stato, e nell'immagine la strada già percorsa è dipinta di verde (tasto G per spegnerla).</p>
-      <p>Da telefono: trascina col dito per guardarti intorno, usa i pulsanti ▲ ▼ ↺ ↻ in basso a destra, tocca la strada per avanzare.</p>
+      <p>Da telefono: trascina col dito per guardarti intorno, usa i pulsanti ▲ ▼ ↺ ↻ in basso a destra, ⤺ per tornare all'ultimo incrocio, tocca la strada per avanzare.</p>
     </div>
   </div>
 
   <div id="loading" class="hidden"><div class="spinner"></div><span></span></div>
 
-  <script type="module" src="js/main.js?v=4"></script>
+  <script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>

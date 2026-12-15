@@ -89,6 +89,11 @@ export class Controls {
       case 'Space':
         this.a.bookmark();
         break;
+      case 'KeyI':
+      case 'Backspace':
+        e.preventDefault();
+        this.a.junction();
+        break;
       case 'KeyN':
         this.a.nearest();
         break;
@@ -184,8 +189,8 @@ export class Controls {
     if (down(BTN.RIGHT)) this.a.turn(90);
     if (down(BTN.X)) this.a.bookmark();
     if (down(BTN.Y)) this.a.nearest();
-    if (down(BTN.LB)) this.a.zoom(-1);
-    if (down(BTN.RB)) this.a.zoom(1);
+    if (down(BTN.LB)) this.a.junction();
+    if (down(BTN.RB)) this.a.zoom(0); // zoom a ciclo
     if (down(BTN.START)) this.a.toggleMap();
     if (down(BTN.BACK)) this.a.toggleHelp();
     if (down(BTN.R3)) this.a.togglePanel();

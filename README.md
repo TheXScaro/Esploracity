@@ -26,6 +26,7 @@ un posto visto una volta, di cui si ricorda solo il nome del paese.
 | Guarda su / giù | R / F | Stick destro |
 | Segnaposto | B o Spazio | X / □ |
 | Via più vicina da esplorare | N | Y / △ |
+| Torna all'ultimo incrocio | I o Backspace | LB / L1 |
 | Mappa grande | M | Menu / Options |
 | Elenco e ricerca | L | R3 |
 | Aiuto | H | View / Share |

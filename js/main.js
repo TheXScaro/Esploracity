@@ -1,10 +1,10 @@
-import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=4';
-import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=4';
-import { Tracker } from './tracker.js?v=4';
-import { storage } from './storage.js?v=4';
-import { Controls } from './controls.js?v=4';
-import { MiniMap } from './minimap.js?v=4';
-import { GroundOverlay } from './overlay.js?v=4';
+import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=5';
+import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=5';
+import { Tracker } from './tracker.js?v=5';
+import { storage } from './storage.js?v=5';
+import { Controls } from './controls.js?v=5';
+import { MiniMap } from './minimap.js?v=5';
+import { GroundOverlay } from './overlay.js?v=5';
 
 /* global google */
 
@@ -84,7 +84,11 @@ function createPanorama() {
   p.addListener('position_changed', onMove);
   p.addListener('pano_changed', onPano);
   p.addListener('pov_changed', onPov);
-  p.addListener('links_changed', updateCompass);
+  p.addListener('links_changed', () => {
+    recordJunction();
+    alignAtJunction();
+    updateCompass();
+  });
   p.addListener('zoom_changed', () => state.overlay.request());
   p.addListener('status_changed', () => {
     const s = p.getStatus();
@@ -197,13 +201,18 @@ const actions = {
   zoom(d) {
     const p = state.panorama;
     if (!p) return;
-    p.setZoom(Math.max(0, Math.min(4, (p.getZoom() || 1) + d * 0.5)));
+    const z = p.getZoom() || 1;
+    if (d === 0) p.setZoom(z >= 2.9 ? 1 : z + 1); // joypad: 1 → 2 → 3 → 1
+    else p.setZoom(Math.max(0, Math.min(4, z + d * 0.5)));
   },
   bookmark: addBookmark,
   nearest: goNearest,
+  junction: goLastJunction,
   toggleMap() {
-    $('#minimap-wrap').classList.toggle('big');
+    const big = $('#minimap-wrap').classList.toggle('big');
     state.minimap.invalidate();
+    // dopo il ridimensionamento: a schermo intero mostro tutto il paese
+    setTimeout(() => (big ? state.minimap.showAll(state.town) : state.minimap.recenter()), 340);
   },
   toggleHelp: () => $('#help').classList.toggle('hidden'),
   togglePanel: () => $('#panel').classList.toggle('hidden'),
@@ -392,6 +401,76 @@ function drawNextArrow() {
   a.title = `Direzione: ${compassName(bearing(pos, state.next.pos))}`;
 }
 
+/** true se la direzione l porta dove sei già passato. */
+function linkSeen(pos, l, ahead_m = 11) {
+  const ahead = pos && offset(pos, l.heading, ahead_m);
+  return (ahead && trailHit(ahead, 7)) || (state.progress.panoVisits[l.pano] || 0) > 0;
+}
+
+/** Clic/tocco sulla mappa: salto lì e, se la mappa era a schermo intero, la chiudo. */
+async function jumpFromMap(pos) {
+  toast('Cerco Street View in quel punto…');
+  const found = await goTo(pos, { radii: [40, 100, 250] });
+  if (found && $('#minimap-wrap').classList.contains('big')) {
+    $('#minimap-wrap').classList.remove('big');
+    state.minimap.follow = true;
+    state.minimap.invalidate();
+  }
+  if (found) toast('Eccoti qui: continua a esplorare');
+}
+
+// ---------------------------------------------------------------- Incroci
+
+const MAX_JUNCTIONS = 200;
+
+/** Se il panorama attuale è un incrocio (3+ direzioni), lo ricordo. */
+function recordJunction() {
+  const p = state.panorama;
+  const links = p?.getLinks() || [];
+  const pos = curPos();
+  if (!pos || !state.progress || links.length < 3) return;
+  const list = state.progress.junctions;
+  const last = list[list.length - 1];
+  if (last && (last.pano === p.getPano() || dist(last, pos) < 12)) return;
+  list.push({ pano: p.getPano(), lat: +pos.lat.toFixed(6), lng: +pos.lng.toFixed(6) });
+  if (list.length > MAX_JUNCTIONS) list.splice(0, list.length - MAX_JUNCTIONS);
+}
+
+/** Torna all'ultimo incrocio attraversato; premendo ancora, a quello prima. */
+function goLastJunction() {
+  const p = state.panorama;
+  const pos = curPos();
+  if (!p || !pos) return;
+  const list = state.progress.junctions;
+  // tolgo l'incrocio dove mi trovo adesso, così si va a quello precedente
+  while (list.length && dist(list[list.length - 1], pos) < 15) list.pop();
+  const j = list[list.length - 1];
+  if (!j) {
+    toast('Nessun incrocio precedente registrato');
+    return;
+  }
+  state.alignUnseen = Date.now() + 2500;
+  state.alignUnseenAt = { lat: j.lat, lng: j.lng };
+  state.alignOnLinks = false;
+  p.setPano(j.pano);
+  toast(`Torno all'ultimo incrocio (${formatDist(dist(pos, j))} indietro)`);
+  scheduleSave();
+}
+
+/** Dopo il salto all'incrocio guardo verso una strada non ancora percorsa (se c'è). */
+function alignAtJunction() {
+  // resta attivo per un attimo: Google a volte sostituisce il panorama con uno più recente
+  if (!state.alignUnseen || Date.now() > state.alignUnseen) return;
+  const p = state.panorama;
+  const links = p.getLinks() || [];
+  if (!links.length) return;
+  // uso la posizione dell'incrocio: quella di Street View può non essere ancora aggiornata
+  const at = state.alignUnseenAt || curPos();
+  const fresh = links.filter((l) => !linkSeen(at, l, 16));
+  const pick = fresh[0] || links[0];
+  p.setPov({ ...p.getPov(), heading: pick.heading });
+}
+
 function updateCompass() {
   const p = state.panorama;
   const el = $('#compass');
@@ -412,7 +491,7 @@ function updateCompass() {
     links
       .map((l) => {
         const ahead = pos && offset(pos, l.heading, 11);
-        const seen = (ahead && trailHit(ahead, 7)) || (state.progress.panoVisits[l.pano] || 0) > 0;
+        const seen = linkSeen(pos, l);
         const rel = angleDiff(pov.heading, l.heading);
         return `<button class="dir ${seen ? 'seen' : 'new'}" data-pano="${esc(l.pano)}" data-h="${l.heading}"
           style="transform: rotate(${rel}deg) translateY(-34px)" title="${seen ? 'Già visto' : 'Da esplorare'}">▲</button>`;
@@ -608,10 +687,18 @@ async function openTown(town) {
     state.tracker = tracker;
     state.lastPos = null;
     state.progress = Object.assign(
-      { trail: [], panoVisits: {}, bookmarks: [], last: null },
+      { trail: [], panoVisits: {}, bookmarks: [], junctions: [], last: null },
       storage.getProgress(town.id) || {},
     );
-    tracker.importState(state.progress.tracker);
+    if (!tracker.importState(state.progress.tracker) && state.progress.trail.length) {
+      // l'elenco delle vie è cambiato (es. scaricato di nuovo): ricostruisco le vie
+      // percorse dal tuo percorso salvato, così l'esplorazione non si perde
+      let prev = null;
+      for (const pt of state.progress.trail) {
+        tracker.markPath(pt.j ? null : prev, pt);
+        prev = pt;
+      }
+    }
     indexTrail();
 
     $('#setup').classList.add('hidden');
@@ -619,7 +706,7 @@ async function openTown(town) {
     $('#town-name').textContent = town.name;
 
     if (!state.minimap) {
-      state.minimap = new MiniMap($('#minimap'), { onClick: (pos) => goTo(pos, { radii: [40, 100] }) });
+      state.minimap = new MiniMap($('#minimap'), { onClick: jumpFromMap });
     }
     state.minimap.invalidate();
     state.minimap.setTown(town, tracker);
@@ -774,8 +861,11 @@ function initHud() {
   $('#panel-close').onclick = actions.togglePanel;
   $('#btn-recenter').onclick = () => state.minimap.recenter();
   $('#btn-all').onclick = () => state.minimap.showAll(state.town);
+  $('#btn-full').onclick = actions.toggleMap;
   $('#btn-bookmark').onclick = addBookmark;
   $('#btn-next').onclick = goNearest;
+  $('#btn-junction').onclick = goLastJunction;
+  $('#t-junction').onclick = goLastJunction;
   $('#next').onclick = goNearest;
   $('#btn-export').onclick = exportProgress;
   $('#btn-import').onclick = () => $('#import-file').click();
@@ -784,6 +874,7 @@ function initHud() {
     state.tracker.reset();
     state.progress.trail = [];
     state.progress.panoVisits = {};
+    state.progress.junctions = [];
     if (all) {
       state.progress.bookmarks = [];
       renderBookmarks();

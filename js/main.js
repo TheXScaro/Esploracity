@@ -762,17 +762,36 @@ function initHud() {
   $('#btn-export').onclick = exportProgress;
   $('#btn-import').onclick = () => $('#import-file').click();
   $('#import-file').onchange = (e) => e.target.files[0] && importProgress(e.target.files[0]);
-  $('#btn-reset').onclick = () => {
-    if (!confirm('Azzerare le vie percorse e il percorso di questo paese? I segnaposto restano.')) return;
+  const wipe = (all) => {
     state.tracker.reset();
     state.progress.trail = [];
     state.progress.panoVisits = {};
+    if (all) {
+      state.progress.bookmarks = [];
+      renderBookmarks();
+    }
+    state.lastPos = null;
+    state.wasAgain = false;
+    $('#again').classList.add('hidden');
     indexTrail();
     drawTrail();
     state.minimap.updateVisited(state.tracker);
     updateStats(true);
     updateNext();
+    updateCompass();
+    state.overlay?.request();
     scheduleSave(true);
+    toast(all ? 'Esplorazione cancellata: si riparte da zero' : 'Vie percorse azzerate');
+  };
+  $('#btn-reset').onclick = () => {
+    if (confirm('Azzerare le vie percorse e il percorso di questo paese? I segnaposto restano.')) wipe(false);
+  };
+  // doppia conferma: cancella tutto, segnaposto compresi
+  $('#btn-wipe').onclick = () => {
+    const name = state.town.name;
+    if (!confirm(`Cancellare TUTTA l'esplorazione di ${name}? Vie percorse, percorso e segnaposto.`)) return;
+    if (!confirm(`Ultima conferma: l'esplorazione di ${name} verrà cancellata e non si potrà recuperare. Procedo?`)) return;
+    wipe(true);
   };
 
   const placeSearch = async (q) => {

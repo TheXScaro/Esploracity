@@ -1,10 +1,10 @@
-import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=8';
-import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=8';
-import { Tracker } from './tracker.js?v=8';
-import { storage } from './storage.js?v=8';
-import { Controls } from './controls.js?v=8';
-import { MiniMap } from './minimap.js?v=8';
-import { GroundOverlay } from './overlay.js?v=8';
+import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=9';
+import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=9';
+import { Tracker } from './tracker.js?v=9';
+import { storage } from './storage.js?v=9';
+import { Controls } from './controls.js?v=9';
+import { MiniMap } from './minimap.js?v=9';
+import { GroundOverlay } from './overlay.js?v=9';
 
 /* global google */
 
@@ -212,8 +212,8 @@ const actions = {
   toggleMap() {
     const big = $('#minimap-wrap').classList.toggle('big');
     state.minimap.invalidate();
-    // dopo il ridimensionamento: a schermo intero mostro tutto il paese
-    setTimeout(() => (big ? state.minimap.showAll(state.town) : state.minimap.recenter()), 340);
+    // dopo il ridimensionamento resto centrato su di me, con lo stesso zoom
+    setTimeout(() => state.minimap.recenter(), 340);
   },
   toggleHelp: () => $('#help').classList.toggle('hidden'),
   togglePanel: () => $('#panel').classList.toggle('hidden'),

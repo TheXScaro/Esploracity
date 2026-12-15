@@ -103,7 +103,7 @@ export class MiniMap {
   recenter() {
     this.follow = true;
     const ll = this.me.getLatLng();
-    if (ll.lat || ll.lng) this.map.setView(ll, Math.max(this.map.getZoom(), 17));
+    if (ll.lat || ll.lng) this.map.setView(ll, this.map.getZoom() || 17, { animate: false });
   }
 
   showAll(town) {

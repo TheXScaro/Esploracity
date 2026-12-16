@@ -1,10 +1,10 @@
-import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=12';
-import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=12';
-import { Tracker } from './tracker.js?v=12';
-import { storage } from './storage.js?v=12';
-import { Controls } from './controls.js?v=12';
-import { MiniMap } from './minimap.js?v=12';
-import { GroundOverlay } from './overlay.js?v=12';
+import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=13';
+import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=13';
+import { Tracker } from './tracker.js?v=13';
+import { storage } from './storage.js?v=13';
+import { Controls } from './controls.js?v=13';
+import { MiniMap } from './minimap.js?v=13';
+import { GroundOverlay } from './overlay.js?v=13';
 
 /* global google */
 
@@ -936,12 +936,12 @@ async function openTown(town) {
     setLoading(`Scarico le vie di ${town.name}…`);
     storage.setTown(town);
     let streets;
-    const cached = storage.getStreets(town.id);
+    const cached = await storage.loadStreets(town.id);
     if (cached) {
       streets = storage.decodeStreets(cached);
     } else {
-      streets = await fetchStreets(town);
-      storage.setStreets(town.id, streets);
+      streets = await fetchStreets(town, (msg) => setLoading(msg || `Scarico le vie di ${town.name}…`));
+      await storage.saveStreets(town.id, streets);
     }
     const tracker = new Tracker(streets, town.boundary);
     if (!tracker.samples.length) throw new Error('Nessuna via trovata dentro il confine');

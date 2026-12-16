@@ -3,9 +3,22 @@
 const NOMINATIM = 'https://nominatim.openstreetmap.org';
 const OVERPASS = [
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Legge la risposta di Overpass: se non è JSON (es. pagina d'errore XML) spiega il motivo. */
+async function readOverpass(res) {
+  const text = await res.text();
+  if (!res.ok || !text.trimStart().startsWith('{')) {
+    const remark = text.match(/<remark>\s*([\s\S]*?)\s*<\/remark>/i)?.[1] || text.match(/<p>([^<]{5,200})<\/p>/i)?.[1];
+    throw new Error(`server occupato (${res.status}${remark ? ': ' + remark.slice(0, 120) : ''})`);
+  }
+  return JSON.parse(text);
+}
 
 const HIGHWAYS = [
   'motorway_link', 'trunk', 'trunk_link', 'primary', 'primary_link', 'secondary', 'secondary_link',
@@ -78,7 +91,7 @@ export async function searchPlaces(query, bbox) {
 }
 
 /** Scarica le vie dentro il confine del comune. */
-export async function fetchStreets(town) {
+export async function fetchStreets(town, onStatus) {
   let selector;
   if (town.osmType === 'relation') {
     selector = `area(${3600000000 + Number(town.osmId)})->.a;`;
@@ -93,28 +106,36 @@ export async function fetchStreets(town) {
     : `[out:json][timeout:120];way(around:1500,${town.center.lat},${town.center.lng})${hw};out tags geom;`;
 
   let lastErr;
-  for (const endpoint of OVERPASS) {
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'data=' + encodeURIComponent(body),
-      });
-      if (!res.ok) throw new Error(`Overpass ${res.status}`);
-      const data = await res.json();
-      return data.elements
-        .filter((el) => el.type === 'way' && el.geometry && el.geometry.length > 1)
-        .filter((el) => !(el.tags.highway === 'service' && SKIP_SERVICE.has(el.tags.service)))
-        .filter((el) => !SKIP_ACCESS.has(el.tags.access))
-        .map((el) => ({
-          id: el.id,
-          name: el.tags.name || el.tags.ref || '',
-          type: el.tags.highway,
-          coords: el.geometry.map((g) => ({ lat: g.lat, lng: g.lon })),
-        }));
-    } catch (err) {
-      lastErr = err;
+  // due giri su tutti i server, con una pausa tra un giro e l'altro
+  for (let round = 0; round < 2; round++) {
+    for (const endpoint of OVERPASS) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 90000);
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'data=' + encodeURIComponent(body),
+          signal: ctrl.signal,
+        }).finally(() => clearTimeout(timer));
+        const data = await readOverpass(res);
+        onStatus?.(null);
+        return data.elements
+          .filter((el) => el.type === 'way' && el.geometry && el.geometry.length > 1)
+          .filter((el) => !(el.tags.highway === 'service' && SKIP_SERVICE.has(el.tags.service)))
+          .filter((el) => !SKIP_ACCESS.has(el.tags.access))
+          .map((el) => ({
+            id: el.id,
+            name: el.tags.name || el.tags.ref || '',
+            type: el.tags.highway,
+            coords: el.geometry.map((g) => ({ lat: g.lat, lng: g.lon })),
+          }));
+      } catch (err) {
+        lastErr = err;
+        onStatus?.(`Server ${new URL(endpoint).hostname} non disponibile, provo un altro…`);
+      }
     }
+    if (round === 0) await sleep(4000);
   }
-  throw new Error(`Impossibile scaricare le vie: ${lastErr?.message || 'errore sconosciuto'}`);
+  throw new Error(`Impossibile scaricare le vie: tutti i server OpenStreetMap sono occupati (${lastErr?.message || 'errore sconosciuto'}). Riprova tra qualche minuto.`);
 }

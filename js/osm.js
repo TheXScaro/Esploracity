@@ -14,8 +14,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function readOverpass(res) {
   const text = await res.text();
   if (!res.ok || !text.trimStart().startsWith('{')) {
-    const remark = text.match(/<remark>\s*([\s\S]*?)\s*<\/remark>/i)?.[1] || text.match(/<p>([^<]{5,200})<\/p>/i)?.[1];
-    throw new Error(`server occupato (${res.status}${remark ? ': ' + remark.slice(0, 120) : ''})`);
+    const remark = text.match(/<remark>\s*([\s\S]*?)\s*<\/remark>/i)?.[1] || text.match(/<strong[^>]*>\s*([\s\S]*?)<\/strong>/i)?.[1];
+    const why = res.status === 504 ? 'tempo scaduto' : res.status === 429 ? 'troppe richieste' : `errore ${res.status}`;
+    throw new Error(`${why}${remark ? ': ' + remark.replace(/\s+/g, ' ').slice(0, 100) : ''}`);
   }
   return JSON.parse(text);
 }
@@ -92,18 +93,13 @@ export async function searchPlaces(query, bbox) {
 
 /** Scarica le vie dentro il confine del comune. */
 export async function fetchStreets(town, onStatus) {
-  let selector;
-  if (town.osmType === 'relation') {
-    selector = `area(${3600000000 + Number(town.osmId)})->.a;`;
-  } else if (town.osmType === 'way') {
-    selector = `area(${2400000000 + Number(town.osmId)})->.a;`;
-  } else {
-    selector = null;
-  }
+  // Query per riquadro (veloce): le vie fuori dal confine vengono scartate dopo,
+  // punto per punto. La query per "area" del comune era troppo pesante per i server.
+  const [south, north, west, east] = town.bbox;
+  const pad = 0.002;
+  const bbox = `${(south - pad).toFixed(5)},${(west - pad).toFixed(5)},${(north + pad).toFixed(5)},${(east + pad).toFixed(5)}`;
   const hw = `[highway~"^(${HIGHWAYS.join('|')})$"]`;
-  const body = selector
-    ? `[out:json][timeout:120];${selector}way(area.a)${hw};out tags geom;`
-    : `[out:json][timeout:120];way(around:1500,${town.center.lat},${town.center.lng})${hw};out tags geom;`;
+  const body = `[out:json][timeout:60];way(${bbox})${hw};out tags geom;`;
 
   let lastErr;
   // due giri su tutti i server, con una pausa tra un giro e l'altro

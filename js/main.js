@@ -1,10 +1,10 @@
-import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=13';
-import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=13';
-import { Tracker } from './tracker.js?v=13';
-import { storage } from './storage.js?v=13';
-import { Controls } from './controls.js?v=13';
-import { MiniMap } from './minimap.js?v=13';
-import { GroundOverlay } from './overlay.js?v=13';
+import { dist, bearing, offset, angleDiff, pointInGeo, formatDist, compassName } from './geo.js?v=14';
+import { searchTowns, searchPlaces, fetchStreets } from './osm.js?v=14';
+import { Tracker } from './tracker.js?v=14';
+import { storage } from './storage.js?v=14';
+import { Controls } from './controls.js?v=14';
+import { MiniMap } from './minimap.js?v=14';
+import { GroundOverlay } from './overlay.js?v=14';
 
 /* global google */
 
